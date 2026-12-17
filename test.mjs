@@ -52,3 +52,28 @@ test("Only review actions, admin login and logout are routed", async () => {
     /Max-Age=0/,
   );
 });
+test("Course decisions require admin session and matching origin", async () => {
+  const cookie = "ol-admin=" + token;
+  for (const action of ["review-queue", "review-course"]) {
+    assert.equal((await send(action)).status, 401);
+    assert.equal(
+      (await send(action, cookie, "https://invalid.example")).status,
+      403,
+    );
+    assert.ok((await (await send(action, cookie)).json()).authenticated);
+  }
+  assert.equal((await send("publish", cookie)).status, 404);
+  const url = origin + "/api/media?id=11111111-2222-4333-8444-555555555555";
+  assert.equal((await fetch(url)).status, 401);
+  const file = await fetch(url, { headers: { cookie } });
+  assert.ok((await file.json()).authenticated);
+  assert.match(file.headers.get("content-security-policy"), /sandbox/);
+  assert.equal(
+    (await fetch(url + "&bad=1", { headers: { cookie } })).status,
+    404,
+  );
+  assert.equal(
+    (await fetch(url, { method: "DELETE", headers: { cookie } })).status,
+    404,
+  );
+});

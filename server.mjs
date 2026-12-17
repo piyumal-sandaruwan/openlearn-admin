@@ -1,3 +1,5 @@
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,6 +27,7 @@ const backendKey = upstream.startsWith("https:")
 const assets = new Map(
   [
     ["/", ["text/html", "index.html"]],
+    ["/courses.js", ["text/javascript", "courses.js"]],
     ["/admin.js", ["text/javascript", "admin.js"]],
     ["/style.css", ["text/css", "style.css"]],
   ].map(([path, [type, file]]) => [
@@ -52,9 +55,71 @@ export const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", type + "; charset=utf-8");
     return res.end(file);
   }
+  const token = req.headers.cookie
+    ?.split(";")
+    .map((v) => v.trim())
+    .find((v) => v.startsWith(key + "="))
+    ?.slice(key.length + 1);
+  const media =
+    /^\/api\/media\?id=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(
+      req.url,
+    );
+  const cover = /^\/\d{1,12}\.jpg$/.test(req.url);
+  if (req.method === "GET" && (media || cover)) {
+    if (!/^[a-f0-9]{64}$/.test(token || ""))
+      return error(401, "Sign in to continue.");
+    if (req.headers["sec-fetch-site"] === "cross-site")
+      return error(403, "Access denied.");
+    const range = req.headers.range;
+    if (range && !/^bytes=\d+-\d*$/.test(range))
+      return error(416, "Invalid range.");
+    const controller = new AbortController();
+    res.on("close", () => controller.abort());
+    try {
+      const r = await fetch(upstream + req.url, {
+        redirect: "error",
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(120000),
+        ]),
+        headers: {
+          "accept-encoding": "identity",
+          ...(media ? { cookie: backendKey + "=" + token } : {}),
+          ...(range ? { range } : {}),
+        },
+      });
+      if (!r.ok) {
+        await r.body?.cancel();
+        return error(r.status, "File unavailable. Refresh the review queue.");
+      }
+      res.statusCode = r.status;
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'none'; sandbox; frame-ancestors 'none'",
+      );
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+      for (const name of [
+        "content-type",
+        "content-length",
+        "content-disposition",
+        "content-range",
+        "accept-ranges",
+      ]) {
+        const value = r.headers.get(name);
+        if (value) res.setHeader(name, value);
+      }
+      await pipeline(Readable.fromWeb(r.body), res);
+    } catch {
+      if (!res.headersSent && !res.destroyed) error(502, "Media unavailable.");
+      else res.destroy();
+    }
+    return;
+  }
   if (
     req.method !== "POST" ||
-    !/^\/api\/(login|requests|approve|decline|logout)$/.test(req.url)
+    !/^\/api\/(login|requests|approve|decline|logout|review-queue|review-course)$/.test(
+      req.url,
+    )
   )
     return error(404, "Unknown action.");
   if (
@@ -63,11 +128,6 @@ export const server = createServer(async (req, res) => {
     req.headers["sec-fetch-site"] === "cross-site"
   )
     return error(403, "Invalid origin or content type.");
-  const token = req.headers.cookie
-    ?.split(";")
-    .map((v) => v.trim())
-    .find((v) => v.startsWith(key + "="))
-    ?.slice(key.length + 1);
   const login = req.url === "/api/login";
   if (!login && !/^[a-f0-9]{64}$/.test(token || ""))
     return error(401, "Sign in to continue.");

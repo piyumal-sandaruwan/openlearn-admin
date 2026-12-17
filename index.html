@@ -43,7 +43,7 @@
           </svg>
         </div>
         <h1>Admin sign in</h1>
-        <p>Review lecturer access requests for OpenLearn.</p>
+        <p>Review lecturer applications and course submissions.</p>
         <label
           >Email address<input
             type="email"
@@ -62,6 +62,25 @@
         <p role="alert" id="authError"></p>
         <button class="primary">Sign in</button>
       </form>
+      <nav hidden id="queues" aria-label="Review queues">
+        <button id="lecturers" aria-pressed="true">Lecturer requests</button>
+        <button id="courses" aria-pressed="false">Course reviews</button>
+      </nav>
+      <section id="courseQueue" hidden>
+        <div class="row">
+          <h1>Course reviews</h1>
+          <button id="refreshCourses">Refresh</button>
+        </div>
+        <p>Review pending submissions before publishing them to the catalog.</p>
+        <div id="courseList" aria-live="polite"></div>
+        <div class="row" id="coursePages" hidden>
+          <p id="coursePage"></p>
+          <div>
+            <button id="backPage">Previous</button>
+            <button id="forwardPage">Next</button>
+          </div>
+        </div>
+      </section>
       <section id="queue" hidden>
         <div class="row">
           <h1>Lecturer requests</h1>
@@ -104,6 +123,30 @@
           <button type="button" id="cancel">Cancel</button
           ><button class="danger" value="decline">Decline</button
           ><button class="primary" value="approve">Approve</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="courseDialog" aria-labelledby="courseTitle">
+      <div class="row">
+        <small id="revision"></small><button id="closeCourse">Close</button>
+      </div>
+      <h2 id="courseTitle"></h2>
+      <div id="courseBody"></div>
+      <form id="decision">
+        <h3>Review decision</h3>
+        <label for="feedback">Feedback for the lecturer</label>
+        <textarea
+          id="feedback"
+          rows="4"
+          maxlength="2000"
+          placeholder="Describe the changes needed before publication."
+        ></textarea>
+        <p role="alert" id="courseError"></p>
+        <div class="actions">
+          <button value="Changes Requested">Request changes</button
+          ><button class="primary" value="Published">
+            Approve &amp; publish
+          </button>
         </div>
       </form>
     </dialog>

@@ -1,3 +1,4 @@
+import { courseReviews } from "./courses.js";
 const $ = (id) => document.getElementById(id);
 const modal = document.querySelector("dialog");
 const make = (tag, text, cls = "") => {
@@ -11,7 +12,28 @@ let status = "Pending",
   selected,
   sequence = 0,
   timer;
+const reviews = courseReviews({ $, make, api });
+function switchQueue(courses) {
+  clearTimeout(timer);
+  sequence++;
+  $("notice").textContent = "";
+  $("queue").hidden = courses;
+  $("courseQueue").hidden = !courses;
+  $("courses").setAttribute("aria-pressed", String(courses));
+  $("lecturers").setAttribute("aria-pressed", String(!courses));
+  if (courses) reviews.load();
+  else {
+    reviews.clear();
+    load();
+  }
+}
+$("courses").onclick = () => switchQueue(true);
+$("lecturers").onclick = () => switchQueue(false);
 function signOut() {
+  reviews.clear();
+  $("queues").hidden = $("courseQueue").hidden = true;
+  $("courses").setAttribute("aria-pressed", "false");
+  $("lecturers").setAttribute("aria-pressed", "true");
   sequence++;
   clearTimeout(timer);
   modal.close();
@@ -63,7 +85,7 @@ async function load() {
       page = 0;
       return load();
     }
-    $("queue").hidden = $("logout").hidden = false;
+    $("queues").hidden = $("queue").hidden = $("logout").hidden = false;
     $("login").hidden = true;
     $("tabs").replaceChildren(
       ...["Pending", "Approved", "Declined"].map((s) => {

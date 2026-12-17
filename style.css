@@ -301,3 +301,119 @@ dialog small {
     gap: 6px;
   }
 }
+#queues {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid #233149;
+  margin-bottom: 28px;
+}
+#queues button {
+  background: none;
+  color: #b5c6df;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 12px 6px;
+}
+#queues [aria-pressed="true"] {
+  color: #81b7ff;
+  border-color: #3081ff;
+}
+#courseList,
+.unit {
+  border: 1px solid #233149;
+  border-radius: 14px;
+  background: #0f172a;
+  margin: 22px 0;
+}
+#courseList img,
+.overview img {
+  width: 108px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 9px;
+}
+#courseDialog {
+  width: min(94%, 780px);
+  max-height: 90dvh;
+  overflow-wrap: anywhere;
+}
+#courseDialog small {
+  margin: 0;
+  color: #81b7ff;
+}
+#courseTitle {
+  margin: 10px 0 18px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+#courseDialog h3,
+#courseDialog h4 {
+  margin: 22px 0 6px;
+}
+.overview {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.overview img {
+  width: 30%;
+}
+.overview p {
+  margin-top: 3px;
+}
+.copy {
+  white-space: pre-wrap;
+}
+.unit {
+  padding: 18px;
+  background: #0a1122;
+  margin: 12px 0;
+}
+.unit details {
+  border-top: 1px solid #233149;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.unit summary {
+  cursor: pointer;
+  color: #c9ddff;
+}
+.unit a {
+  display: block;
+  color: #81b7ff;
+  margin-top: 10px;
+}
+#decision textarea {
+  font: inherit;
+  color: inherit;
+  padding: 12px;
+  width: 100%;
+  resize: vertical;
+  background: #020617;
+  border: 1px solid #354562;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+#decision .actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  #courseList img {
+    width: 76px;
+  }
+  .overview {
+    display: block;
+  }
+  .overview img {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  #coursePages {
+    flex-wrap: wrap;
+  }
+  #decision button {
+    width: 100%;
+  }
+}
