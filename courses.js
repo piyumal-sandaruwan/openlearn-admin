@@ -6,7 +6,7 @@ const price = (d) =>
     : "Free";
 const release = (value) =>
   value ? new Date(value).toLocaleString() : "Immediate";
-export function courseReviews({ $, make, api }) {
+export function courseReviews({ $, make, api, showPendingCourses }) {
   const dialog = $("courseDialog"),
     body = $("courseBody"),
     list = $("courseList");
@@ -174,6 +174,7 @@ export function courseReviews({ $, make, api }) {
     try {
       const data = await api("review-queue", { page });
       if (!data || id !== generation) return;
+      if (!page) showPendingCourses(data.items.length);
       if (!data.items.length && page) {
         page--;
         return load();

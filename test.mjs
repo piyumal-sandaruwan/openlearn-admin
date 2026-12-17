@@ -10,6 +10,11 @@ const api = createServer(async (req, res) => {
   if (req.url === "/api/login") {
     res.setHeader("Set-Cookie", "ol-local=" + token + "; Path=/; HttpOnly");
     res.end(JSON.stringify({ role: JSON.parse(Buffer.concat(chunks)).role }));
+  } else if (
+    req.url === "/api/review-queue" &&
+    JSON.parse(Buffer.concat(chunks)).page === 0
+  ) {
+    res.end(JSON.stringify({ items: [{ draft: "private course" }] }));
   } else
     res.end(
       JSON.stringify({
@@ -33,6 +38,17 @@ function send(action, cookie = "", source = origin) {
     body: JSON.stringify({ role: "Lecturer" }),
   });
 }
+test("Dashboard requires a session and returns a count without private drafts", async () => {
+  const cookie = "ol-admin=" + token;
+  assert.equal((await send("dashboard")).status, 401);
+  assert.equal(
+    (await send("dashboard", cookie, "https://invalid.example")).status,
+    403,
+  );
+  const r = await send("dashboard", cookie);
+  assert.deepEqual(await r.json(), { authenticated: true, pendingCourses: 1 });
+  assert.match(r.headers.get("cache-control"), /no-store/);
+});
 test("Only review actions, admin login and logout are routed", async () => {
   assert.equal((await send("requests")).status, 401);
   assert.equal((await send("grant")).status, 404);

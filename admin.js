@@ -19,7 +19,12 @@ let status = "Pending",
   selected,
   sequence = 0,
   timer;
-const reviews = courseReviews({ $, make, api });
+function showPendingCourses(count) {
+  $("courses").textContent =
+    "Course reviews" +
+    (count == null ? "" : " · " + (count >= 5 ? "5+" : count));
+}
+const reviews = courseReviews({ $, make, api, showPendingCourses });
 function switchQueue(courses) {
   clearTimeout(timer);
   sequence++;
@@ -37,6 +42,8 @@ function switchQueue(courses) {
 $("courses").onclick = () => switchQueue(true);
 $("lecturers").onclick = () => switchQueue(false);
 function signOut() {
+  showPendingCourses(null);
+  $("lecturers").textContent = "Lecturer requests";
   reviews.clear();
   $("queues").hidden = $("courseQueue").hidden = true;
   $("courses").setAttribute("aria-pressed", "false");
@@ -82,12 +89,15 @@ async function load() {
   results.replaceChildren();
   $("pages").hidden = true;
   try {
-    const data = await api("requests", {
-      page,
-      status,
-      search: $("search").value.trim(),
-    });
+    const search = $("search").value.trim();
+    const overview = !page && status === "Pending" && !search;
+    const data = overview
+      ? await api("dashboard")
+      : await api("requests", { page, status, search });
     if (!data || id !== sequence) return;
+    if (overview) showPendingCourses(data.pendingCourses);
+    $("lecturers").textContent =
+      "Lecturer requests · " + (data.counts.Pending || 0);
     if (!data.items.length && page) {
       page = 0;
       return load();

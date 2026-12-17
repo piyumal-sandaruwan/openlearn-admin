@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { dashboard } from "./dashboard.mjs";
 import { pipeline } from "node:stream/promises";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -138,7 +139,7 @@ export const server = createServer(async (req, res) => {
   }
   if (
     req.method !== "POST" ||
-    !/^\/api\/(login|requests|approve|decline|logout|review-queue|review-course)$/.test(
+    !/^\/api\/(dashboard|login|requests|approve|decline|logout|review-queue|review-course)$/.test(
       req.url,
     )
   )
@@ -172,17 +173,22 @@ export const server = createServer(async (req, res) => {
       data = { role: "Admin" };
     } else if (login)
       data = { email: data?.email, password: data?.password, role: "Admin" };
-    const r = await fetch(upstream + (demo && login ? "/api/demo" : req.url), {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        origin: upstream,
-        "Content-Type": "application/json",
-        ...(!login ? { cookie: backendKey + "=" + token } : {}),
-      },
-      body: JSON.stringify(data),
-    });
+    const post = (path, payload) =>
+      fetch(upstream + path, {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          origin: upstream,
+          "Content-Type": "application/json",
+          ...(!login ? { cookie: backendKey + "=" + token } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+    const r =
+      req.url === "/api/dashboard"
+        ? await dashboard(post)
+        : await post(demo && login ? "/api/demo" : req.url, data);
     const result = await r.json();
     const clear = req.url === "/api/logout" || r.status === 401;
     if ((login && r.ok) || clear) {
