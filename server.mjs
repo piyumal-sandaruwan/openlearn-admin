@@ -3,9 +3,16 @@ import { pipeline } from "node:stream/promises";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+const demo =
+  process.argv[1] === fileURLToPath(import.meta.url) &&
+  process.argv.includes("--demo");
 const port = Number(process.env.PORT || 3200);
 const origin = process.env.ADMIN_ORIGIN || "http://localhost:" + port;
-const upstream = process.env.OPENLEARN_API_ORIGIN || "http://127.0.0.1:3101";
+const upstream = demo
+  ? "http://127.0.0.1:3102"
+  : process.env.OPENLEARN_API_ORIGIN || "http://127.0.0.1:3101";
+if (demo && (origin !== "http://localhost:3200" || port !== 3200))
+  throw Error("Demo mode requires localhost:3200.");
 for (const address of [origin, upstream]) {
   const url = new URL(address);
   if (
@@ -20,10 +27,16 @@ for (const address of [origin, upstream]) {
 if (new URL(origin).hostname === new URL(upstream).hostname)
   throw Error("Use distinct hostnames for the admin and public sites.");
 const tls = origin.startsWith("https:");
-const key = tls ? "__Host-openlearn-admin" : "ol-admin";
-const backendKey = upstream.startsWith("https:")
-  ? "__Host-openlearn"
-  : "ol-local";
+const key = demo
+  ? "ol-admin-demo"
+  : tls
+    ? "__Host-openlearn-admin"
+    : "ol-admin";
+const backendKey = demo
+  ? "ol-demo"
+  : upstream.startsWith("https:")
+    ? "__Host-openlearn"
+    : "ol-local";
 const assets = new Map(
   [
     ["/", ["text/html", "index.html"]],
@@ -32,7 +45,15 @@ const assets = new Map(
     ["/style.css", ["text/css", "style.css"]],
   ].map(([path, [type, file]]) => [
     path,
-    [type, readFileSync(new URL(file, import.meta.url))],
+    [
+      type,
+      demo && file === "index.html"
+        ? readFileSync(new URL(file, import.meta.url), "utf8").replace(
+            "<body>",
+            "<body data-demo>",
+          )
+        : readFileSync(new URL(file, import.meta.url)),
+    ],
   ]),
 );
 export const server = createServer(async (req, res) => {
@@ -145,9 +166,13 @@ export const server = createServer(async (req, res) => {
     } catch {
       return error(400, "Invalid request.");
     }
-    if (login)
+    if (login && demo) {
+      if (data?.email !== "" || data?.password !== "")
+        return error(400, "Leave both fields empty for demo access.");
+      data = { role: "Admin" };
+    } else if (login)
       data = { email: data?.email, password: data?.password, role: "Admin" };
-    const r = await fetch(upstream + req.url, {
+    const r = await fetch(upstream + (demo && login ? "/api/demo" : req.url), {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(10000),

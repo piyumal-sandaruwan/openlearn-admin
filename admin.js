@@ -1,5 +1,12 @@
 import { courseReviews } from "./courses.js";
 const $ = (id) => document.getElementById(id);
+const demo = document.body.hasAttribute("data-demo");
+if (demo) {
+  document.querySelector(".brand span").textContent = "Admin demo";
+  document.querySelector("#login p").textContent =
+    "Local demo · Leave both fields empty and click Sign in to review demo courses.";
+  $("email").disabled = $("password").disabled = true;
+}
 const modal = document.querySelector("dialog");
 const make = (tag, text, cls = "") => {
   const el = document.createElement(tag);
@@ -156,8 +163,8 @@ $("login").onsubmit = async (e) => {
   btn.disabled = true;
   try {
     await api("login", {
-      email: $("email").value,
-      password: $("password").value,
+      email: demo ? "" : $("email").value,
+      password: demo ? "" : $("password").value,
     });
     $("login").reset();
     await load();

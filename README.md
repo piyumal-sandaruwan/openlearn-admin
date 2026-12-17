@@ -1,5 +1,7 @@
 # OpenLearn Admin
 
+For a local-only demo, run npm run demo in the built main project and npm run demo in this repository instead of npm start. Open http://localhost:3200 and click Sign in with both fields empty. This fixed demo administrator uses only the shared sample database on port 3102. Never expose or port-forward either demo server. Restart this app with npm start to return to normal authenticated access.
+
 A separate, dependency-free Node application for reviewing lecturer registrations and course submissions. Requires the updated OpenLearn API with the requests, approve and decline actions.
 
 1. Run the main application at http://127.0.0.1:3101 and open its home page once to initialize storage.
