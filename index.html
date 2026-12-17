@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>OpenLearn Admin</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand">
+          <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+            <path
+              fill="#3081ff"
+              d="M1 8q8 0 16 6v20Q10 28 1 28zM19 14Q27 8 35 8v20q-9 0-16 6z"
+            />
+            <path
+              fill="#60a5fa"
+              d="M7 2q7 1 11 5 5-4 11-5v5q-6 1-11 5Q13 8 7 7z"
+            /></svg
+          >OpenLearn <span>Admin</span>
+        </div>
+        <button id="logout" hidden>Sign out</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <p id="notice" role="status"></p>
+      <form id="login" hidden>
+        <div class="mark">
+          <svg
+            viewBox="0 0 24 24"
+            width="28"
+            height="28"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M12 2 3 6v6c0 6 9 10 9 10s9-4 9-10V6Z" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+        </div>
+        <h1>Admin sign in</h1>
+        <p>Review lecturer access requests for OpenLearn.</p>
+        <label
+          >Email address<input
+            type="email"
+            autocomplete="username"
+            id="email"
+            required
+            maxlength="254" /></label
+        ><label
+          >Password<input
+            type="password"
+            autocomplete="current-password"
+            id="password"
+            required
+            maxlength="128"
+        /></label>
+        <p role="alert" id="authError"></p>
+        <button class="primary">Sign in</button>
+      </form>
+      <section id="queue" hidden>
+        <div class="row">
+          <h1>Lecturer requests</h1>
+          <button id="refresh">Refresh</button>
+        </div>
+        <p>
+          Verify each applicant’s identity and request ID before granting
+          access.
+        </p>
+        <div class="tools">
+          <div id="tabs" role="group" aria-label="Filter requests"></div>
+          <input
+            type="search"
+            id="search"
+            placeholder="Search name, email or ID"
+            aria-label="Search requests"
+            maxlength="254"
+          />
+        </div>
+        <div id="results"></div>
+        <div class="row" id="pages">
+          <p id="total"></p>
+          <div>
+            <button id="prev">Previous</button> <button id="next">Next</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog aria-labelledby="title">
+      <form id="review">
+        <h2 id="title">Review request</h2>
+        <p id="person"></p>
+        <small>Request ID</small><code id="id"></code
+        ><label class="check"
+          ><input type="checkbox" required id="verified" />I verified this
+          identity and request ID independently.</label
+        >
+        <p id="reviewError" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="danger" value="decline">Decline</button
+          ><button class="primary" value="approve">Approve</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
